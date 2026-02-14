@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<title>System Scan</title>
+<style>
+body, html {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+.bg-container {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.bg-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+}
+.bg-container img.active { opacity: 1; }
+.overlay {
+  position: fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background: rgba(0,0,0,0.6);
+  z-index: -1;
+}
+/* Responsive video */
+#player {
+  max-width: 90%;
+  max-height: 60vh; /* caps height to viewport */
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 0 20px rgba(255,0,0,0.7);
+}
+</style>
+</head>
+
+<body class="text-light d-flex flex-column justify-content-center align-items-center">
+
+<!-- Background image -->
+<div class="bg-container">
+  <img src="bocchi.png" class="active">
+</div>
+
+<div class="overlay"></div>
+
+<!-- Main content -->
+<div class="container-fluid text-center px-3">
+
+  <h2 class="text-danger mb-3" id="status">Initializing system scan...</h2>
+
+  <!-- Video container -->
+  <div class="d-flex justify-content-center mb-3">
+    <video id="player" playsinline style="display:none;"></video>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress mb-3 mx-auto" style="height:20px; max-width:600px;">
+    <div id="bar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width:0%">
+      Scanning...
+    </div>
+  </div>
+
+  <!-- Continue button -->
+  <button id="continueBtn" class="btn btn-danger mb-3" style="display:none;">Continue</button>
+
+  <!-- Device info -->
+  <div id="deviceInfo" class="mt-3" style="display:none;"></div>
+
+  <!-- Protect message -->
+  <div id="protect" class="mt-4 fs-4 text-warning" style="display:none;">Protect your device?</div>
+
+</div>
+
+<script>
+// Background image loop
+let bgImages = document.querySelectorAll(".bg-container img");
+let current = 0;
+setInterval(() => {
+  bgImages[current].classList.remove("active");
+  current = (current + 1) % bgImages.length;
+  bgImages[current].classList.add("active");
+}, 5000);
+
+// Video list
+let videos = ["vid1.mp4"]; // add more if needed
+let player = document.getElementById("player");
+
+// Fake scanning animation
+let bar = document.getElementById("bar");
+let width = 0;
+let scan = setInterval(() => {
+  width += 10;
+  bar.style.width = width + "%";
+  if (width >= 100) {
+    clearInterval(scan);
+    document.getElementById("status").innerText = "Scan complete.";
+    document.getElementById("continueBtn").style.display = "inline-block";
+  }
+}, 200);
+
+// Continue button click event
+document.getElementById("continueBtn").addEventListener("click", async () => {
+  document.getElementById("continueBtn").style.display = "none";
+
+  // Show system info
+  let cpu = navigator.hardwareConcurrency || "Unknown";
+  let ram = navigator.deviceMemory || "Unknown";
+
+  let canvas = document.createElement("canvas");
+  let gl = canvas.getContext("webgl");
+  let debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+  let gpu = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : "Unknown GPU";
+
+  let storage = await navigator.storage.estimate();
+  let used = (storage.usage / 1024 / 1024 / 1024).toFixed(2);
+  let total = (storage.quota / 1024 / 1024 / 1024).toFixed(2);
+
+  document.getElementById("deviceInfo").innerHTML = `
+    <b>CPU Cores:</b> ${cpu}<br>
+    <b>RAM:</b> ${ram} GB<br>
+    <b>GPU:</b> ${gpu}<br>
+    <b>Storage Used:</b> ${used} GB<br>
+    <b>Total Storage:</b> ${total} GB<br>
+    <span class="text-warning">System access level: Limited (browser sandbox)</span>
+  `;
+  document.getElementById("deviceInfo").style.display = "block";
+
+  // Show Protect message
+  document.getElementById("status").innerText = "Protect your device?";
+  document.getElementById("protect").style.display = "block";
+
+  // Play video with sound immediately
+  let randomVideo = videos[Math.floor(Math.random() * videos.length)];
+  player.src = randomVideo;
+  player.style.display = "block";
+  player.play().catch(() => console.log("Autoplay blocked"));
+});
+</script>
+
+</body>
+</html>
